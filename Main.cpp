@@ -3,61 +3,33 @@
 #include <fstream>
 #include <string>
 #include <chrono>
+#include <algorithm>
+#include <iterator>
 
 using namespace std;
 using namespace chrono;
 
 string extractData(const string& data, const string& regEx);
 
-struct date
-{
-	day _day;
-	month _month;
-	year _year;
-
-	date() = default;
-
-	date(int _dayIn, int _monthIn, int _yearIn)
-	{
-		_day = day{ static_cast<unsigned>(_dayIn) };
-		_month = month{ static_cast<unsigned>(_monthIn) };
-		_year = year{ static_cast<int>(_yearIn) };
-	}
-
-	string toString()
-	{
-		string out = to_string(int(_year)) + "." + to_string(unsigned(_month)) + "." + to_string(unsigned(_day));
-		return out;
-	};
-
-	void outputDate(std::ostream& os)
-	{
-		os << toString();
-	}
-
-	year_month_day getYMD()
-	{
-		return year_month_day{ _year, _month, _day };
-	}
-};
-
 class File
 {
 	string name;
-	date fileDate;
+	year_month_day date;
 	int size;
 
 public:
-	File(string _name, string _date, int _size)
+	File(string _name, string _date, int _size) 
+		: name(_name), size(_size)
 	{
-		name = _name;
-		size = _size;
 		vector<string> ymd;
 		stringstream ss(_date);
 		string part;
 		while (getline(ss, part, '.'))
 			ymd.push_back(part);
-		fileDate = { stoi(ymd[2]), stoi(ymd[1]), stoi(ymd[0]) };
+		date = { year(stoi(ymd[0])),
+					 month{static_cast<unsigned>(stoi(ymd[1]))}, 
+					 day{static_cast<unsigned>(stoi(ymd[2]))} 
+		};
 	}
 
 	File(string str) : File(
@@ -67,28 +39,34 @@ public:
 	) {
 	};
 
-	string getFileName()
+	string getFileName() const
 	{
 		return name;
 	}
 
-	date getFileDate()
+	string getFileDateString() const
 	{
-		return fileDate;
+		string out = to_string(int(date.year())) + "." + to_string(unsigned(date.month())) + "." + to_string(unsigned(date.day()));
+		return out;
 	}
 
-	int getSize()
+	year_month_day getFileDate() const
+	{
+		return date;
+	}
+
+	int getSize() const
 	{
 		return size;
 	}
 
-	string getDataAboutFile()
+	string getDataAboutFile() const
 	{
 		string outputData;
 		string buf;
 		buf = getFileName();
 		outputData += buf + ' ';
-		buf = getFileDate().toString();
+		buf = getFileDateString();
 		outputData += buf + ' ';
 		buf = to_string(getSize());
 		outputData += buf;
@@ -96,8 +74,8 @@ public:
 	}
 };
 
-void sort(vector<File>& Files);
-vector<File> Filter(vector<File> vec);
+void sortingFiles(vector<File>& files);
+vector<File> filterFiles(vector<File>& files);
 
 int main()
 {
@@ -116,7 +94,8 @@ int main()
 		catch (string s) {};
 	}
 	
-	sort(Files);
+	sortingFiles(Files);
+	Files = filterFiles(Files);
 	for(int i = 0;i < Files.size();i++)
 		cout << Files[i].getDataAboutFile() << endl;
 }
@@ -130,33 +109,26 @@ string extractData(const string& data, const string& regEx)
 	return match.str();
 }
 
-void sort(vector<File>& Files)
+void sortingFiles(vector<File>& files)
 {
-	bool f = true;
-	int l = 0, r = Files.size();
-	while (f)
-	{
-		f = false;
-		l = 0;
-		while (l < r - 1)
+	std::sort(files.begin(), files.end(),
+		[](const File& a, const File& b)
 		{
-			if (Files[l].getFileDate().getYMD() < Files[l + 1].getFileDate().getYMD())
-			{
-				f = true;
-				swap(Files[l], Files[l + 1]);
-			}
-			l++;
-		}
-		r--;
-	}
+			return a.getFileDate() > b.getFileDate();
+		});
 }
 
-vector<File> Filter(vector<File> vec) {
-	vector<File> vec1;
-	for (auto e : vec) {
-		if (e.getFileDate().toString() > "2025") {
-			vec1.push_back(e);
+vector<File> filterFiles(vector<File>& files) 
+{
+	vector<File> result;
+	
+	copy_if(files.begin(),files.end(),
+		back_inserter(result),
+		[](const File& file)
+		{
+			return file.getFileDate().year() >= year{ 2025 };
 		}
-	}
-	return vec1;
+	);
+
+	return result;
 }
