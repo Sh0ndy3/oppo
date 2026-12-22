@@ -97,12 +97,13 @@ public:
 };
 
 void sort(vector<File>& Files);
+vector<File> Filter(vector<File> vec);
 
 int main()
 {
 	ifstream in("in.txt");
 	string text;
-	vector<File> Files;
+	vector<File> Files, FilesFilter;
 
 	for (int i = 0; !in.eof(); i++)
 	{
@@ -120,7 +121,7 @@ int main()
 		cout << Files[i].getDataAboutFile() << endl;
 }
 
-string extractData(const string& data,const string& regEx)
+string extractData(const string& data, const string& regEx)
 {
 	regex name(regEx);
 
@@ -137,7 +138,7 @@ void sort(vector<File>& Files)
 	{
 		f = false;
 		l = 0;
-		while (l < r-1)
+		while (l < r - 1)
 		{
 			if (Files[l].getFileDate().getYMD() < Files[l + 1].getFileDate().getYMD())
 			{
@@ -148,4 +149,14 @@ void sort(vector<File>& Files)
 		}
 		r--;
 	}
+}
+
+vector<File> Filter(vector<File> vec) {
+	vector<File> vec1;
+	for (auto e : vec) {
+		if (e.getFileDate().toString() > "2025") {
+			vec1.push_back(e);
+		}
+	}
+	return vec1;
 }
