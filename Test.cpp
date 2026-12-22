@@ -115,7 +115,7 @@ int main()
 		catch (string s) {};
 	}
 	
-	sort(Files);
+	//sort(Files);
 	for(int i = 0;i < Files.size();i++)
 		cout << Files[i].getDataAboutFile() << endl;
 }
